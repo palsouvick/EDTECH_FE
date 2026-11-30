@@ -197,8 +197,11 @@ describe('learn', () => {
     expect(screen.getByRole('heading', { name: /^Pick your exam/ })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /^Banking/ })).toHaveAttribute('href', '/exams/bank');
     const nav = screen.getAllByRole('navigation', { name: 'Site' })[0];
-    expect(within(nav).getByRole('link', { name: /^Exams/ })).toBeInTheDocument();
+    // 2026-11-29: Exams and Previous years live in the Practice menu.
+    await user.click(within(nav).getByRole('button', { name: /^Practice/ }));
+    expect(within(nav).getByRole('link', { name: /^Exams and mock tests/ })).toHaveAttribute('href', '/exams');
     expect(within(nav).getByRole('link', { name: /^Previous years/ })).toHaveAttribute('href', '/pyq');
+    await user.keyboard('{Escape}');
 
     const section = document.getElementById('learn-basics');
     expect(within(section).getByRole('heading', { name: /^Weak in the basics/ })).toBeInTheDocument();
@@ -228,6 +231,7 @@ describe('learn', () => {
     const { user } = renderAt('/tips');
     const nav = screen.getAllByRole('navigation', { name: 'Site' })[0];
     expect(within(nav).queryByRole('link', { name: /^Math/ })).toBeNull();
+    await user.click(within(nav).getByRole('button', { name: /^Learn/ }));
     await user.click(within(nav).getByRole('link', { name: /^Learn Basics/ }));
     // Rendered in place (no redirect), so there is no empty frame before the page appears.
     expect(path()).toBe('/learn');
@@ -235,7 +239,7 @@ describe('learn', () => {
     expect(within(tabs).getByRole('link', { name: /Math/ })).toHaveAttribute('aria-current', 'page');
     // The new page renders its own header: look the menu up again.
     const siteNav = screen.getAllByRole('navigation', { name: 'Site' })[0];
-    expect(within(siteNav).getByRole('link', { name: /^Learn Basics/ })).toHaveAttribute('aria-current', 'page');
+    expect(within(siteNav).getByRole('button', { name: /^Learn/ })).toHaveClass('bg-indigo-600');
     await user.click(within(tabs).getByRole('link', { name: /English/ }));
     expect(path()).toBe('/learn/english');
     expect(within(tabs).getByRole('link', { name: /English/ })).toHaveAttribute('aria-current', 'page');

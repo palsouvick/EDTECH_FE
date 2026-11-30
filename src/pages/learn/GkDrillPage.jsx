@@ -4,6 +4,7 @@ import { useDataSource } from '../../app/DataSourceContext';
 import { DRILL, GK } from '../../lib/gkCopy';
 import PageShell from '../../components/navigation/PageShell';
 import PracticeArena from '../../components/practice/PracticeArena';
+import DrillTableView, { buildGroups } from '../../components/gk/DrillTableView';
 import { Localized } from '../../components/topic-hub/Localized';
 import { gkTopicPath } from './GkChapterPage';
 
@@ -17,6 +18,32 @@ function Stat({ icon, value }) {
       <span aria-hidden="true">{icon}</span>
       <Localized value={value} />
     </span>
+  );
+}
+
+/**
+ * The drill's "at a glance" list (e.g. dances by state) as one label in the topics list:
+ * closed it shows the title and how many groups; opened it shows the whole list in place.
+ */
+function GlanceLabel({ view, from }) {
+  const [open, setOpen] = useState(false);
+  const count = useMemo(() => buildGroups(view).groups.length, [view]);
+  return (
+    <div className="mt-3 rounded-xl bg-indigo-50/60 ring-1 ring-indigo-200 dark:bg-indigo-500/10 dark:ring-indigo-500/30">
+      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="group flex min-h-14 w-full items-center gap-3 rounded-xl p-3 text-left transition hover:bg-indigo-100/70 dark:hover:bg-indigo-500/15">
+        <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-lg bg-indigo-600 text-sm text-white">🗺️</span>
+        <span className="min-w-0 flex-1">
+          <Localized value={DRILL.glance(view.groupBy)} className="block text-sm font-bold text-slate-900 dark:text-white" />
+          <Localized value={DRILL.glanceSub(count)} className="block text-xs text-slate-600 dark:text-slate-300" />
+        </span>
+        <span aria-hidden="true" className={`text-indigo-600 transition ${open ? 'rotate-90' : ''}`}>›</span>
+      </button>
+      {open && (
+        <div className="border-t border-indigo-200 p-3 dark:border-indigo-500/30">
+          <DrillTableView view={view} from={from} embedded />
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -106,6 +133,7 @@ export default function GkDrillPage() {
               <Localized value={DRILL.topics} as="h2" className="text-lg font-bold text-slate-900 dark:text-white" />
               <Localized value={DRILL.topicCount(drill.facts.length)} className="text-xs font-semibold text-slate-500 dark:text-slate-400" />
             </div>
+            {drill.tableView && <GlanceLabel view={drill.tableView} from={{ path: `/learn/gk/drill/${id}`, title: drill.title }} />}
             <ol className="mt-3 grid gap-2 sm:grid-cols-2">
               {drill.facts.map((f, i) => (
                 <li key={f.code}>

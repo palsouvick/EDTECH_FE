@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { respell } from '../lib/pronounce';
-import Pronunciation from '../components/vocabulary/Pronunciation';
+import Pronunciation, { ListenButton, promptWord } from '../components/vocabulary/Pronunciation';
 
 describe('respell: IPA from the CMU dictionary -> a pronunciation students can read', () => {
   it.each([
@@ -44,6 +44,21 @@ describe('Pronunciation', () => {
     expect(spoken).toHaveLength(1);
     expect(spoken[0]).toMatchObject({ text: 'Accumulate', lang: 'en-US', rate: 0.85 });
     expect(spoken[0].voice.name).toBe('US');
+  });
+
+  it('practice prompts: Listen says the quoted word, but never in modes where the word is the answer', async () => {
+    const spoken = [];
+    window.SpeechSynthesisUtterance = function Utterance(text) {
+      this.text = text;
+    };
+    window.speechSynthesis = { cancel: vi.fn(), speak: vi.fn((u) => spoken.push(u)), getVoices: () => [] };
+    expect(promptWord({ mode: 'meaning', prompt: 'What does “Endorse” mean?' })).toBe('Endorse');
+    expect(promptWord({ mode: 'synonym', prompt: 'Choose a synonym of “Endorse”.' })).toBe('Endorse');
+    expect(promptWord({ mode: 'identify', prompt: 'Which word completes this sentence and matches “To support”? The _____' })).toBeNull();
+    expect(promptWord({ mode: 'fill_blank', prompt: 'Complete the sentence: The _____' })).toBeNull();
+    render(<ListenButton word="Endorse" />);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Listen: Endorse' }));
+    expect(spoken[0].text).toBe('Endorse');
   });
 
   it('without a device voice there is no Listen button, only the respelling', () => {

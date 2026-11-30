@@ -13,8 +13,9 @@
  *
  * Pure apart from the shuffle's `random` (injectable for tests).
  */
-export function buildRetrySet(review, topicBreakdown = [], { size = 5, random = Math.random } = {}) {
+export function buildRetrySet(review, topicBreakdown = [], { size = 5, all = false, random = Math.random } = {}) {
   const usable = review.filter((r) => !r.unavailable && r.options?.length);
+  // `all`: the whole test again, in its own order (right answers too), not just the failed ones.
   const weakness = new Map(topicBreakdown.map((t, i) => [t.topic, i])); // already sorted by marks lost
   const rankTopic = (t) => weakness.get(t) ?? Number.MAX_SAFE_INTEGER;
 
@@ -32,7 +33,7 @@ export function buildRetrySet(review, topicBreakdown = [], { size = 5, random = 
 
   const incorrect = pickFrom(usable.filter((r) => r.outcome === 'INCORRECT'));
   const unattempted = pickFrom(usable.filter((r) => r.outcome === 'UNATTEMPTED' || r.outcome === 'TIMED_OUT'));
-  const chosen = [...incorrect, ...unattempted].slice(0, size);
+  const chosen = all ? usable : [...incorrect, ...unattempted].slice(0, size);
 
   const shuffle = (arr) => {
     const a = [...arr];
@@ -56,10 +57,18 @@ export function buildRetrySet(review, topicBreakdown = [], { size = 5, random = 
       bookmarked: false,
     })),
     incorrectTotal: incorrect.length,
-    fromIncorrect: Math.min(incorrect.length, size),
-    fromUnattempted: Math.max(0, chosen.length - Math.min(incorrect.length, size)),
+    fromIncorrect: all ? incorrect.length : Math.min(incorrect.length, size),
+    fromUnattempted: all ? unattempted.length : Math.max(0, chosen.length - Math.min(incorrect.length, size)),
   };
 }
+
+/** The three retry rounds offered after a test: the URL ?set= value -> buildRetrySet options. */
+export const RETRY_SETS = Object.freeze({
+  quick: { size: 5 },
+  wrong: { size: Number.POSITIVE_INFINITY },
+  all: { all: true },
+});
+export const retrySetOf = (value) => (value in RETRY_SETS ? value : 'quick');
 
 /** A practice source over a fixed question list; verification etc. delegate to `base`. */
 export function createStaticPracticeSource(questions, base) {

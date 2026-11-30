@@ -20,7 +20,7 @@ import {
 } from '../../lib/i18n';
 import { paths } from '../../lib/routes';
 import { formatClock } from '../../hooks/useExamTimer';
-import { buildRetrySet } from '../../features/analytics/retryQuiz';
+import { buildRetrySet, RETRY_SETS } from '../../features/analytics/retryQuiz';
 import { Localized } from '../topic-hub/Localized';
 import { ArrowRightIcon, TrophyIcon } from '../topic-hub/icons';
 import { AnswerBar, RingGauge, TimeChart, TopicAccuracyBars } from './charts';
@@ -29,6 +29,33 @@ import { SP } from '../../lib/stuckCopy';
 import { STUCK_PATH } from '../stuck/StuckParts';
 import LossReasons from './LossReasons';
 import { NextSmartQuizAfterTest } from '../analysis/AnalysisParts';
+import { MP } from '../../lib/modelPaperCopy';
+
+/** A full model paper: marks per section (English, GS, Arithmetic). */
+function SectionScores({ rows }) {
+  return (
+    <Card title={MP.sections}>
+      <ul className="grid gap-3 sm:grid-cols-3">
+        {rows.map((r) => {
+          const pct = r.maxMarks ? Math.max(0, Math.round((r.marks / r.maxMarks) * 100)) : 0;
+          return (
+            <li key={r.subject} className="rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200 dark:bg-slate-800/60 dark:ring-slate-700">
+              <Localized value={r.name ?? { en: r.subject }} className="block text-sm font-semibold text-slate-700 dark:text-slate-200" />
+              <p className="mt-1 text-2xl font-bold tabular-nums text-slate-900 dark:text-white">
+                {r.marks}
+                <span className="text-sm font-semibold text-slate-400"> / {r.maxMarks}</span>
+              </p>
+              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700" aria-hidden="true">
+                <div className="h-full rounded-full bg-indigo-600" style={{ width: `${pct}%` }} />
+              </div>
+              <Localized value={MP.sectionLine(r.correct, r.incorrect, r.unattempted)} as="p" className="mt-2 text-xs text-slate-500 dark:text-slate-400" />
+            </li>
+          );
+        })}
+      </ul>
+    </Card>
+  );
+}
 
 const WEAK_TOPIC_PRACTICE = 15;
 
@@ -138,7 +165,9 @@ export default function TestAnalyticsDashboard({ sessionId, source, meta, backTo
     const avgTarget = targets.length ? targets.reduce((s, q) => s + q.expectedTimeSec, 0) / targets.length : null;
     const slow = d.review.filter((q) => q.expectedTimeSec && q.timeSpentSec > q.expectedTimeSec).length;
     const pct = r.maxScore ? Math.round((r.score / r.maxScore) * 1000) / 10 : 0;
-    return { counts, avgTime, avgTarget, slow, pct, retry: buildRetrySet(d.review, d.topicBreakdown) };
+    const whole = buildRetrySet(d.review, d.topicBreakdown, RETRY_SETS.all);
+    // Every failed question (wrong + skipped) and the whole test, for the "retry" card's other choices.
+    return { counts, avgTime, avgTarget, slow, pct, retry: buildRetrySet(d.review, d.topicBreakdown), failedTotal: whole.fromIncorrect + whole.fromUnattempted, wholeTotal: whole.questions.length };
   }, [d]);
 
   if (res.status === 'error' && !d) {
@@ -161,7 +190,7 @@ export default function TestAnalyticsDashboard({ sessionId, source, meta, backTo
     );
   }
 
-  const { counts, avgTime, avgTarget, slow, pct, retry } = derived;
+  const { counts, avgTime, avgTarget, slow, pct, retry, failedTotal, wholeTotal } = derived;
   const stuckN = d.review.filter((q) => q.stuck).length;
   const r = d.result;
   const weak = d.weakestTopic;
@@ -235,6 +264,8 @@ export default function TestAnalyticsDashboard({ sessionId, source, meta, backTo
         </div>
       </Card>
 
+      {d.sectionBreakdown?.length > 0 && <SectionScores rows={d.sectionBreakdown} />}
+
       {/* Why did I lose marks? (sources without the save call, e.g. older fixtures, skip it) */}
       {source?.setLossReason && <LossReasons sessionId={sessionId} source={source} data={d} />}
 
@@ -271,13 +302,28 @@ export default function TestAnalyticsDashboard({ sessionId, source, meta, backTo
                 to={`/mock/${sessionId}/retry`}
                 className="mt-3 flex min-h-12 items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 text-sm font-semibold text-white hover:bg-rose-500"
               >
-                <Localized value={ANALYTICS.retryStart} />
+                <Localized value={failedTotal > retry.questions.length ? ANALYTICS.retryQuick : ANALYTICS.retryStart} />
                 <span className="rounded-full bg-white/20 px-2 text-xs tabular-nums">{retry.questions.length}</span>
               </Link>
             </>
           ) : (
             <Localized value={ANALYTICS.retryNone} as="p" className="text-sm text-slate-600 dark:text-slate-300" />
           )}
+          {/* More than the quick 5: every failed question, or the whole test from the start. */}
+          <div className="mt-2 grid gap-2 sm:grid-cols-2">
+            {failedTotal > retry.questions.length && (
+              <Link to={`/mock/${sessionId}/retry?set=wrong`} className="flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold text-rose-700 ring-1 ring-rose-300 hover:bg-rose-50 dark:text-rose-300 dark:ring-rose-500/40 dark:hover:bg-rose-500/10">
+                <Localized value={ANALYTICS.retryAllWrong} />
+                <span className="rounded-full bg-rose-100 px-2 text-xs tabular-nums dark:bg-rose-500/20">{failedTotal}</span>
+              </Link>
+            )}
+            {wholeTotal > 0 && (
+              <Link to={`/mock/${sessionId}/retry?set=all`} className="flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold text-indigo-700 ring-1 ring-indigo-300 hover:bg-indigo-50 dark:text-indigo-300 dark:ring-indigo-500/40 dark:hover:bg-indigo-500/10">
+                🔁 <Localized value={ANALYTICS.retryWhole} />
+                <span className="rounded-full bg-indigo-100 px-2 text-xs tabular-nums dark:bg-indigo-500/20">{wholeTotal}</span>
+              </Link>
+            )}
+          </div>
         </Card>
       </div>
 

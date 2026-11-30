@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import BengaliReviewNote from './BengaliReviewNote';
+import Pronunciation, { ListenButton, promptWord } from './Pronunciation';
 
 const MODE = {
   meaning: { label: 'Bengali meaning · বাংলা অর্থ', icon: 'অ', tone: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-200' },
@@ -36,7 +37,16 @@ export function WordExplanation({ e, correctOptionId = null, selectedOptionId = 
   const optionLabel = (o) => (o.word && o.word !== o.text ? `${o.text} → ${o.word}` : o.text);
   return (
     <div className="mt-3 space-y-2 rounded-2xl bg-white p-4 text-sm text-slate-800 ring-1 ring-slate-200 dark:bg-slate-900 dark:text-slate-100 dark:ring-slate-700" data-testid="review-explanation">
-      <p className="text-lg font-bold text-indigo-800 dark:text-indigo-200">{e.meaningBn}</p>
+      {e.word ? (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-lg font-bold text-indigo-800 dark:text-indigo-200">
+            <span className="text-slate-900 dark:text-white">{e.word}</span> — {e.meaningBn}
+          </p>
+          <Pronunciation word={e.word} ipa={e.pronunciation} source={e.pronunciationSource} />
+        </div>
+      ) : (
+        <p className="text-lg font-bold text-indigo-800 dark:text-indigo-200">{e.meaningBn}</p>
+      )}
       <BengaliReviewNote review={e.bengaliReview} />
       <p>{e.definitionEn}</p>
       {e.explanationBn && <p className="text-slate-600 dark:text-slate-300">{e.explanationBn}</p>}
@@ -216,7 +226,10 @@ export default function ReviewQuiz({ source, type, onAnswered, onSwitchToMissed 
           Word {index + 1} / {quiz.questions.length} · ✓ {right} · ✗ {results.length - right}
         </span>
       </div>
-      <p className="mt-4 text-xl font-extrabold leading-snug text-slate-900 dark:text-white">{question.prompt}</p>
+      <div className="mt-4 flex items-start gap-3">
+        <p className="flex-1 text-xl font-extrabold leading-snug text-slate-900 dark:text-white">{question.prompt}</p>
+        <ListenButton word={promptWord(question)} />
+      </div>
       <div role="radiogroup" aria-label="Answer options" className="mt-4 grid gap-2 sm:grid-cols-2">
         {question.options.map((o, i) => {
           const isRight = answer?.correctOptionId === o.optionId;

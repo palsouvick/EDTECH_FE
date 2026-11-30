@@ -3,7 +3,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { buildRetrySet } from '../features/analytics/retryQuiz';
+import { buildRetrySet, RETRY_SETS, retrySetOf } from '../features/analytics/retryQuiz';
 import { DataSourceProvider } from '../app/DataSourceContext';
 import { createFixtureDataSource } from '../lib/dataSource';
 import { clearResourceCache } from '../hooks/useResource';
@@ -59,6 +59,16 @@ describe('buildRetrySet', () => {
     const ids = set.questions[0].options.map((o) => o.optionId);
     expect([...ids].sort()).toEqual(['o1a', 'o1b', 'o1c', 'o1d']);
     expect(ids).not.toEqual(['o1a', 'o1b', 'o1c', 'o1d']);
+  });
+
+  it('"wrong" takes every failed question; "all" is the whole test in its own order', () => {
+    const wrong = buildRetrySet(review, topics, RETRY_SETS.wrong);
+    expect(wrong.questions).toHaveLength(7);
+    expect(wrong).toMatchObject({ fromIncorrect: 6, fromUnattempted: 1 });
+    const all = buildRetrySet(review, topics, RETRY_SETS.all);
+    expect(all.questions.map((q) => q.questionId)).toEqual(['q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7', 'q8']);
+    expect(retrySetOf('all')).toBe('all');
+    expect(retrySetOf('nonsense')).toBe('quick');
   });
 
   it('nothing to retry on a perfect paper', () => {
@@ -147,8 +157,14 @@ describe('TestAnalyticsDashboard', () => {
     expect(within(card).getAllByText('বাংলা').length).toBeGreaterThan(0);
     expect(within(card).getAllByText(/Your answer/).length).toBe(1);
 
+    // Retry choices: quick 5, every failed one (3 wrong + 3 blank), or the whole test of 10.
+    expect(screen.getByRole('link', { name: /All wrong & skipped/ })).toHaveAttribute('href', `/mock/${id}/retry?set=wrong`);
+    expect(screen.getByRole('link', { name: /All wrong & skipped/ })).toHaveTextContent('6');
+    expect(screen.getByRole('link', { name: /Whole test again/ })).toHaveAttribute('href', `/mock/${id}/retry?set=all`);
+    expect(screen.getByRole('link', { name: /Whole test again/ })).toHaveTextContent('10');
+
     // One click into the retry round
-    await user.click(screen.getByRole('link', { name: /Start retry/ }));
+    await user.click(screen.getByRole('link', { name: /Quick retry/ }));
     await waitFor(() => expect(screen.getByTestId('path').textContent).toBe(`/mock/${id}/retry`));
     await screen.findByRole('heading', { name: /Re-attempt incorrect questions/ });
     await screen.findByText('0/5 Completed');

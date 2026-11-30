@@ -27,6 +27,15 @@ export const DRILL = Object.freeze({
     t('Each fact is asked from both sides, so you know it either way round.', 'প্রতিটি তথ্য দুই দিক থেকে জিজ্ঞাসা করা হয়, তাই যেকোনো দিক থেকে মনে থাকে।'),
     t('Every wrong option is explained, and missed facts return in Revision.', 'প্রতিটি ভুল বিকল্পের ব্যাখ্যা থাকে, আর ভুল হওয়া তথ্য রিভিশনে ফিরে আসে।'),
   ],
+  glance: (by) => (by === 'State' ? t('State-wise at a glance', 'এক নজরে রাজ্যভিত্তিক') : t('At a glance', 'এক নজরে')),
+  glanceSub: (n) => t(`${n} states. Read it once, then start the drill.`, `${bnDigits(n)}টি রাজ্য। একবার পড়ে নাও, তারপর ড্রিল শুরু করো।`),
+  byGroup: (by) => (by === 'State' ? t('By state', 'রাজ্য অনুযায়ী') : t('Grouped', 'ভাগ করে')),
+  fullTables: t('Full tables', 'পুরো তালিকা'),
+  viewLabel: t('How to show the list', 'তালিকা দেখানোর ধরন'),
+  search: t('Search a state, dance or artist', 'রাজ্য, নৃত্য বা শিল্পী খোঁজো'),
+  noMatch: t('Nothing matches that search.', 'এই খোঁজে কিছু মিলল না।'),
+  itemCount: (n) => t(n === 1 ? '1 form' : `${n} forms`, `${bnDigits(n)}টি`),
+  openTopic: t('Open topic', 'বিষয়টি খোলো'),
   tip: t('Picked a wrong option? The note under the answer says what that option really is. Missed facts come back in Revision, asked another way.', 'ভুল বিকল্প বেছেছ? উত্তরের নিচের নোটে সেই বিকল্পটি আসলে কী তা লেখা থাকবে। ভুল হওয়া তথ্য রিভিশনে আবার আসবে, অন্যভাবে প্রশ্ন করে।'),
 });
 

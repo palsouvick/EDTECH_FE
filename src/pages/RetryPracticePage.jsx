@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
-import { Link, Navigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { useDataSource } from '../app/DataSourceContext';
 import { useResource } from '../hooks/useResource';
 import { ANALYTICS } from '../lib/i18n';
-import { buildRetrySet, createStaticPracticeSource } from '../features/analytics/retryQuiz';
+import { buildRetrySet, createStaticPracticeSource, RETRY_SETS, retrySetOf } from '../features/analytics/retryQuiz';
 import PracticeArena from '../components/practice/PracticeArena';
 import { Localized } from '../components/topic-hub/Localized';
 
@@ -20,8 +20,11 @@ export default function RetryPracticePage() {
   const res = useResource(valid ? `analytics:${sessionId}` : null, () => source.getMockAnalytics(sessionId));
   const d = res.data;
 
+  // ?set=quick (5 failed, default) | wrong (every failed one) | all (the whole test again).
+  const [params] = useSearchParams();
+  const set = retrySetOf(params.get('set'));
   // Built once per visit: a fixed set and option order for this retry round.
-  const retry = useMemo(() => (d ? buildRetrySet(d.review, d.topicBreakdown) : null), [d]);
+  const retry = useMemo(() => (d ? buildRetrySet(d.review, d.topicBreakdown, RETRY_SETS[set]) : null), [d, set]);
   const practiceSource = useMemo(() => {
     if (!d || !retry?.questions.length) return null;
     // Verification, bookmarks and reports work exactly as in topic practice.
@@ -45,7 +48,7 @@ export default function RetryPracticePage() {
     <main className="mx-auto min-h-dvh max-w-3xl px-4 pb-16 pt-6">
       <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-bold text-slate-900 dark:text-white">
-          <Localized value={ANALYTICS.retryTitle} />
+          <Localized value={set === 'all' ? ANALYTICS.retryAllTitle : ANALYTICS.retryTitle} />
         </h1>
         {back}
       </header>

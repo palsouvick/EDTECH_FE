@@ -45,6 +45,23 @@ export const NAV = Object.freeze({
   openMenu: t('Open menu', 'মেনু খুলুন', 'मेनू खोलें'),
   closeMenu: t('Close menu', 'মেনু বন্ধ করুন', 'मेनू बंद करें'),
   language: t('Language', 'ভাষা', 'भाषा'),
+  // Five top tabs (2026-11-29): Learn, Practice and Progress open a small menu.
+  learnGroup: t('Learn', 'শেখো', 'सीखें'),
+  practiceGroup: t('Practice', 'অনুশীলন', 'अभ्यास'),
+  progressGroup: t('Progress', 'অগ্রগতি', 'प्रगति'),
+  learnSub: t('Math, English and GK, step by step', 'গণিত, ইংরেজি ও জিকে, ধাপে ধাপে', 'गणित, अंग्रेज़ी और GK, कदम-दर-कदम'),
+  vocabularySub: t('Daily words with spaced revision', 'রোজের শব্দ, নিয়মিত রিভিশনসহ', 'रोज़ के शब्द, नियमित रिवीज़न के साथ'),
+  tipsSub: t('How to study and plan your time', 'কীভাবে পড়বে ও সময় ভাগ করবে', 'कैसे पढ़ें और समय बाँटें'),
+  pyqMenu: t("Previous years' papers", 'পূর্ববর্তী বছরের প্রশ্নপত্র', 'पिछले वर्षों के प्रश्नपत्र'),
+  pyqSub: t('Real questions from WBPSC and police papers', 'WBPSC ও পুলিশ পরীক্ষার আসল প্রশ্ন', 'WBPSC और पुलिस परीक्षाओं के असली प्रश्न'),
+  examsMenu: t('Exams and mock tests', 'পরীক্ষা ও মক টেস্ট', 'परीक्षाएँ और मॉक टेस्ट'),
+  examsSub: t('Topic practice and timed mocks for your exam', 'তোমার পরীক্ষার টপিক অনুশীলন ও টাইমড মক', 'आपकी परीक्षा के टॉपिक अभ्यास और टाइम्ड मॉक'),
+  challenge: t('Daily challenge', 'দৈনিক চ্যালেঞ্জ', 'दैनिक चुनौती'),
+  challengeSub: t('5 questions, about 3 minutes', '৫টি প্রশ্ন, প্রায় ৩ মিনিট', '5 प्रश्न, लगभग 3 मिनट'),
+  progressSub: t('Accuracy, streak and weak topics', 'সঠিকতা, ধারাবাহিকতা ও দুর্বল টপিক', 'सटीकता, स्ट्रीक और कमज़ोर टॉपिक'),
+  planSub: t('Your day-by-day study plan', 'দিন ধরে ধরে পড়ার পরিকল্পনা', 'दिन-ब-दिन पढ़ाई की योजना'),
+  analysis: t('Learning analysis', 'শেখার বিশ্লেষণ', 'सीखने का विश्लेषण'),
+  analysisSub: t('What to study next, chapter by chapter', 'এরপর কী পড়বে, অধ্যায় ধরে', 'आगे क्या पढ़ें, अध्याय के हिसाब से'),
 });
 
 export const PRIVACY = Object.freeze({

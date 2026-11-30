@@ -8,6 +8,28 @@ import { Localized } from '../topic-hub/Localized';
 import { XIcon } from '../topic-hub/icons';
 import { useNavItems } from './SiteNav';
 
+function Tile({ item, onPick }) {
+  return (
+    <NavLink
+      to={item.to}
+      end={item.end || item.to === '/me'}
+      onClick={onPick}
+      className={({ isActive }) =>
+        `flex min-h-12 min-w-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-semibold focus-visible:outline-2 focus-visible:outline-indigo-500 ${
+          isActive
+            ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-500/30'
+            : 'bg-slate-50 text-slate-800 ring-1 ring-slate-200 hover:bg-slate-100 dark:bg-slate-800/60 dark:text-slate-100 dark:ring-slate-700'
+        }`
+      }
+    >
+      <span aria-hidden="true" className="text-lg leading-none">
+        {item.icon}
+      </span>
+      <Localized value={item.label} />
+    </NavLink>
+  );
+}
+
 /**
  * Phones only (below md): a Menu button that opens a sheet with every site section
  * as a large tap target, plus the language switch. It replaces the sideways-scrolling
@@ -91,26 +113,25 @@ export default function MobileMenu({ showLanguage = true }) {
                 </button>
               </div>
 
-              <nav aria-label="Site" className="mt-3 grid min-w-0 grid-cols-2 gap-2">
-                {navItems.map((i) => (
-                  <NavLink
-                    key={i.key}
-                    to={i.to}
-                    end={i.end}
-                    onClick={() => setOpen(false)}
-                    className={({ isActive }) =>
-                      `flex min-h-12 min-w-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-semibold focus-visible:outline-2 focus-visible:outline-indigo-500 ${
-                        isActive
-                          ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-500/30'
-                          : 'bg-slate-50 text-slate-800 ring-1 ring-slate-200 hover:bg-slate-100 dark:bg-slate-800/60 dark:text-slate-100 dark:ring-slate-700'
-                      }`
-                    }
-                  >
-                    <span aria-hidden="true" className="text-lg leading-none">
-                      {i.icon}
-                    </span>
-                    <Localized value={i.menuLabel ?? i.label} />
-                  </NavLink>
+              {/* Same five groups as the desktop tabs: single pages first, then each group
+                  with its own heading and every page as a large tap target. */}
+              <nav aria-label="Site" className="mt-3 space-y-4">
+                <div className="grid min-w-0 grid-cols-2 gap-2">
+                  {navItems.filter((i) => !i.children).map((i) => (
+                    <Tile key={i.key} item={i} onPick={() => setOpen(false)} />
+                  ))}
+                </div>
+                {navItems.filter((i) => i.children).map((g) => (
+                  <section key={g.key} aria-labelledby={`menu-${g.key}`}>
+                    <h3 id={`menu-${g.key}`} className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                      <Localized value={g.label} />
+                    </h3>
+                    <div className="grid min-w-0 grid-cols-2 gap-2">
+                      {g.children.map((c) => (
+                        <Tile key={c.key} item={c} onPick={() => setOpen(false)} />
+                      ))}
+                    </div>
+                  </section>
                 ))}
               </nav>
 

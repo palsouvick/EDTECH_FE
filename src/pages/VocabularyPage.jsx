@@ -5,7 +5,7 @@ import { useDataSource } from '../app/DataSourceContext';
 import PageShell from '../components/navigation/PageShell';
 import BengaliReviewNote, { CMU_CREDIT } from '../components/vocabulary/BengaliReviewNote';
 import ReviewQuiz, { WordExplanation } from '../components/vocabulary/ReviewQuiz';
-import Pronunciation from '../components/vocabulary/Pronunciation';
+import Pronunciation, { ListenButton, promptWord } from '../components/vocabulary/Pronunciation';
 
 const MODES = [
   ['meaning', 'Meaning'],
@@ -298,7 +298,10 @@ export default function VocabularyPage() {
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <p className="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">Word of the Day · {wordOfDay?.word ? 'Daily rotation' : 'Loading'}</p>
-              <h2 id="word-of-day-title" className="mt-2 text-3xl font-extrabold text-slate-900 dark:text-white">{wordOfDay?.word || (wordOfDayLoaded ? 'No published words yet' : 'Preparing your word…')}</h2>
+              <div className="mt-2 flex flex-wrap items-center gap-3">
+                <h2 id="word-of-day-title" className="text-3xl font-extrabold text-slate-900 dark:text-white">{wordOfDay?.word || (wordOfDayLoaded ? 'No published words yet' : 'Preparing your word…')}</h2>
+                {wordOfDay && <Pronunciation word={wordOfDay.word} ipa={wordOfDay.pronunciation} source={wordOfDay.pronunciationSource} />}
+              </div>
               {wordOfDay && <p className="mt-1 text-lg font-semibold text-indigo-700 dark:text-indigo-300">{wordOfDay.meaningBn}</p>}
               {wordOfDay && <BengaliReviewNote review={wordOfDay.bengaliReview} />}
             </div>
@@ -364,7 +367,10 @@ export default function VocabularyPage() {
         <section className={`${panel} mx-auto max-w-2xl`}>
           <div className="flex items-center justify-between"><h2 className="text-xl font-extrabold">Flashcards</h2><span className="text-sm text-slate-500">{words.length ? `${flashIndex + 1} / ${words.length}` : 'No cards'}</span></div>
           {words.length > 0 && <div className="mt-4 min-h-64 rounded-3xl bg-indigo-50 p-6 dark:bg-indigo-950/40">
-            <p className="text-xs font-bold uppercase tracking-wide text-indigo-700 dark:text-indigo-300">Tap to {flashVisible ? 'hide' : 'reveal'}</p>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-bold uppercase tracking-wide text-indigo-700 dark:text-indigo-300">Tap to {flashVisible ? 'hide' : 'reveal'}</p>
+              <ListenButton word={words[flashIndex % words.length].word} />
+            </div>
             <button type="button" className="mt-3 min-h-40 w-full rounded-2xl text-left" onClick={() => setFlashVisible((visible) => !visible)} aria-label={flashVisible ? 'Hide flashcard answer' : 'Reveal flashcard answer'}>
               <span className="block text-3xl font-extrabold text-slate-900 dark:text-white">{words[flashIndex % words.length].word}</span>
               {flashVisible ? <span className="mt-4 block space-y-2 text-slate-700 dark:text-slate-200"><span className="block text-lg font-semibold">{words[flashIndex % words.length].meaningBn}</span><BengaliReviewNote review={words[flashIndex % words.length].bengaliReview} /><span className="block">{words[flashIndex % words.length].definitionEn}</span><span className="block italic">{words[flashIndex % words.length].exampleEn}</span></span> : <span className="mt-4 block text-sm text-slate-500">Think of the meaning, then reveal the answer.</span>}
@@ -382,7 +388,10 @@ export default function VocabularyPage() {
             <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{MODES.map(([mode, label]) => <button key={mode} type="button" className={primary} disabled={practiceBusy} onClick={() => startPractice(mode)}>{label}</button>)}</div>
           </> : currentQuestion ? <>
             <div className="flex items-center justify-between"><h2 className="text-xl font-extrabold">{titleCase(practiceMode)} practice</h2><span className="text-sm text-slate-500">{answered + (answer ? 1 : 0)} / {practice.questions.length}</span></div>
-            <p className="mt-5 text-lg font-semibold leading-relaxed text-slate-900 dark:text-white">{currentQuestion.prompt}</p>
+            <div className="mt-5 flex items-start gap-3">
+              <p className="flex-1 text-lg font-semibold leading-relaxed text-slate-900 dark:text-white">{currentQuestion.prompt}</p>
+              <ListenButton word={promptWord(currentQuestion)} />
+            </div>
             <div className="mt-4 grid gap-2">{currentQuestion.options.map((option) => {
               const picked = selected === option.optionId;
               const correct = answer?.correctOptionId === option.optionId;

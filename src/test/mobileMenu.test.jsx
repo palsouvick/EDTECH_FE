@@ -43,8 +43,12 @@ describe('phone menu', () => {
     await user.click(open);
     const sheet = screen.getByRole('dialog', { name: 'Menu' });
     const links = within(sheet).getAllByRole('link');
-    // F13: one "Revision" entry joins the menu. Phase 12: Plan and IDO are one "Plan" entry.
-    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/', '/exams', '/plan', '/learn', '/pyq', '/revision', '/vocabulary', '/tips', '/me']);
+    // 2026-11-29: the same five groups as the desktop tabs; Home and Revision first, then
+    // Learn, Practice and Progress with their pages under a heading.
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/', '/revision', '/learn', '/vocabulary', '/tips', '/pyq', '/model-papers', '/exams', '/challenge', '/me', '/plan', '/analysis']);
+    const groups = within(sheet).getAllByRole('heading', { level: 3 });
+    expect(groups).toHaveLength(3);
+    ['Learn', 'Practice', 'Progress'].forEach((name, i) => expect(groups[i]).toHaveTextContent(new RegExp(`^${name}`)));
     expect(within(sheet).getByRole('link', { name: /Exams/ })).toHaveAttribute('aria-current', 'page');
     expect(within(sheet).getByRole('radiogroup', { name: /Language/ })).toBeInTheDocument();
     expect(document.body.style.overflow).toBe('hidden');

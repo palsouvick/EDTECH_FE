@@ -40,6 +40,7 @@ import ChallengePage from './pages/ChallengePage';
 import LeaderboardPage from './pages/LeaderboardPage';
 import VocabularyPage from './pages/VocabularyPage';
 import PyqPage from './pages/PyqPage';
+import ModelPapersPage from './pages/ModelPapersPage';
 import PlanPage from './pages/PlanPage';
 import TargetExamPicker from './pages/TargetExamPicker';
 import MySyllabusPage from './pages/MySyllabusPage';
@@ -103,6 +104,7 @@ export function AppRoutes() {
       <Route path="/learn/:subject/:chapter/quiz/:level" element={<QuizPage />} />
       <Route path="/vocabulary" element={<VocabularyPage />} />
       <Route path="/pyq" element={<PyqPage />} />
+      <Route path="/model-papers" element={<ModelPapersPage />} />
       <Route path="/plan" element={<PlanPage />} />
       <Route path="/choose-exam" element={<TargetExamPicker />} />
       <Route path="/my-syllabus" element={<MySyllabusPage />} />

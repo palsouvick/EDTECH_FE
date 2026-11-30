@@ -56,6 +56,7 @@ import { vocabularyFixture } from '../fixtures/vocabulary';
  *   getMistakes({ status, subject?, topic?, offset }) -> mistake notebook page
  *   getStuckProblems()                            -> Math "I'm Stuck": My Stuck Problems (signed-in)
  *   getStuckSummary()                             -> the home card: top gap, most stuck chapters, next action
+ *   listModelPapers() / startModelPaper(code, { language })  -> fixed full-length exam-pattern papers
  *   listMockPapers() / getMockPaper(paperId) / listMyMockPaperAttempts(paperId) / startMockPaperAttempt(paperId)
  *   getMockPaperAttempt(attemptId) / submitMockPaperAttempt(attemptId, { answers }) -> Mock Papers (signed-in)
  *   listAdminMockPapers() / createMockPaper(body) / getAdminMockPaper(paperId) / updateMockPaper(paperId, body)
@@ -182,6 +183,9 @@ export function createHttpDataSource() {
     getStuckSummary: () => request('/me/stuck/summary'),
     // Mock Papers (pasted papers, separate from the main question bank): the
     // server returns { success: true, data } and request() unwraps to data.
+    // Fixed full-length model papers in the official exam pattern (WBPSC Clerkship Part-I).
+    listModelPapers: () => request('/model-papers'),
+    startModelPaper: (code, body) => request(`/model-papers/${encodeURIComponent(code)}/start`, { method: 'POST', body }),
     listMockPapers: () => request('/mock-papers'),
     getMockPaper: (paperId) => request(`/mock-papers/${encodeURIComponent(paperId)}`),
     listMyMockPaperAttempts: (paperId) => request(`/mock-papers/${encodeURIComponent(paperId)}/attempts`),
@@ -614,6 +618,8 @@ export function createFixtureDataSource({ latencyMs = 150 } = {}) {
     getStuckSummary: () => wait({ total: 0, topGap: null, mostStuck: [], improvement: [], next: null }),
     // Offline: no mock papers are bundled, so the list is empty and the
     // student/admin flows need the server (mirrors the getStuckProblems stub).
+    listModelPapers: () => wait({ exam: 'WBPSC_CLERKSHIP', pattern: null, papers: [] }),
+    startModelPaper: learnOffline,
     listMockPapers: () => wait({ papers: [] }),
     getMockPaper: () => Promise.reject(new ApiError(404, 'PAPER_NOT_FOUND', 'Mock paper not found')),
     listMyMockPaperAttempts: () => wait({ attempts: [] }),
@@ -875,6 +881,9 @@ export function createFixtureDataSource({ latencyMs = 150 } = {}) {
         correctOptionId,
         review: vocabularyReviewTokens.has(token) ? applyVocabularyReview(word.id, isCorrect) : null,
         explanation: {
+          word: word.word,
+          pronunciation: word.pronunciation ?? null,
+          pronunciationSource: word.pronunciationSource ?? null,
           definitionEn: word.definitionEn,
           meaningBn: word.meaningBn,
           explanationBn: word.explanationBn,
