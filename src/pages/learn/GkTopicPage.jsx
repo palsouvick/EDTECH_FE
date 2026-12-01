@@ -283,7 +283,8 @@ export default function GkTopicPage() {
             {fact.mine ? <FactActions fact={fact} onChange={(next) => setState({ status: 'ready', fact: next })} /> : <Localized value={GK.signInForProgress} as="p" className="text-sm text-slate-600 dark:text-slate-300" />}
             <Localized value={GK.sources} as="p" className="mt-3 text-sm font-semibold text-slate-900 dark:text-white" />
             <ul className="mt-1 space-y-1 text-sm">
-              {fact.sources.map((s) => (
+              {/* One fact can quote the same page several times; list each page once. */}
+              {fact.sources.filter((s, i, all) => all.findIndex((o) => o.url === s.url) === i).map((s) => (
                 <li key={s.url}>
                   <a href={s.url} target="_blank" rel="noopener noreferrer" className="text-indigo-600 underline underline-offset-2 dark:text-indigo-400">{s.title}</a>
                   {s.publisher && <span className="text-slate-500"> · {s.publisher}</span>}
