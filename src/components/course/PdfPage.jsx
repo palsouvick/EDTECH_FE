@@ -52,8 +52,9 @@ export async function prefetchPage(url, headers, page) {
  * Renders one page of a PDF, sharp on high-DPI screens.
  * fit 'page': the whole page fits inside maxWidth × maxHeight (no scrolling to read a page);
  * fit 'width': the page fills maxWidth. zoom multiplies either; rotate is 0/90/180/270.
+ * missingAction: shown under Retry when the file itself is gone (e.g. a re-upload control).
  */
-export default function PdfPage({ url, headers, page, fit = 'width', zoom = 1, maxHeight = 0, rotate = 0, night = false, onPages, label }) {
+export default function PdfPage({ url, headers, page, fit = 'width', zoom = 1, maxHeight = 0, rotate = 0, night = false, onPages, label, missingAction = null }) {
   const wrap = useRef(null);
   const canvas = useRef(null);
   const [state, setState] = useState('loading');
@@ -130,6 +131,7 @@ export default function PdfPage({ url, headers, page, fit = 'width', zoom = 1, m
           <button type="button" onClick={() => setAttempt((n) => n + 1)} className="mt-3 inline-flex min-h-10 items-center rounded-xl bg-rose-600 px-4 text-sm font-semibold text-white hover:bg-rose-500">
             <Localized value={COURSE.retry} />
           </button>
+          {reason === 'missing' && missingAction && <div className="mt-2">{missingAction}</div>}
         </div>
       )}
       <canvas

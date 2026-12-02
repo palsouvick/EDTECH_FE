@@ -1,5 +1,28 @@
 import { API_BASE, ApiError, devAuthHeaders, request } from './api';
 
+/** Upload one PDF with progress (XHR: fetch cannot report upload progress, and books are hundreds of MB). */
+function uploadTo(url, file, onProgress = () => {}) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', url);
+    xhr.withCredentials = true;
+    for (const [k, v] of Object.entries(devAuthHeaders())) xhr.setRequestHeader(k, v);
+    xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
+    xhr.onload = () => {
+      let json = null;
+      try {
+        json = JSON.parse(xhr.responseText);
+      } catch {}
+      if (xhr.status >= 200 && xhr.status < 300 && json?.success) resolve(json.data);
+      else reject(new ApiError(xhr.status, json?.error?.code || 'HTTP_ERROR', json?.error?.message || `Upload failed (${xhr.status})`, json?.error?.details));
+    };
+    xhr.onerror = () => reject(new ApiError(0, 'NETWORK_ERROR', 'Could not reach the server. Check your connection.'));
+    const form = new FormData();
+    form.append('file', file);
+    xhr.send(form);
+  });
+}
+
 /**
  * "My course": the student's own PDFs. Thin wrappers over /course, plus an upload with
  * progress (XHR: fetch cannot report upload progress, and books are hundreds of MB).
@@ -25,25 +48,12 @@ export const courseApi = {
 
   /** Upload one PDF; onProgress(0..1). Resolves with the new file. */
   upload(file, onProgress = () => {}) {
-    return new Promise((resolve, reject) => {
-      const xhr = new XMLHttpRequest();
-      xhr.open('POST', `${API_BASE}/course/files`);
-      xhr.withCredentials = true;
-      for (const [k, v] of Object.entries(devAuthHeaders())) xhr.setRequestHeader(k, v);
-      xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
-      xhr.onload = () => {
-        let json = null;
-        try {
-          json = JSON.parse(xhr.responseText);
-        } catch {}
-        if (xhr.status >= 200 && xhr.status < 300 && json?.success) resolve(json.data);
-        else reject(new ApiError(xhr.status, json?.error?.code || 'HTTP_ERROR', json?.error?.message || `Upload failed (${xhr.status})`, json?.error?.details));
-      };
-      xhr.onerror = () => reject(new ApiError(0, 'NETWORK_ERROR', 'Could not reach the server. Check your connection.'));
-      const form = new FormData();
-      form.append('file', file);
-      xhr.send(form);
-    });
+    return uploadTo(`${API_BASE}/course/files`, file, onProgress);
+  },
+
+  /** Restore a file's bytes with the same PDF; onProgress(0..1). Resolves with the updated file. */
+  replace(id, file, onProgress = () => {}) {
+    return uploadTo(`${API_BASE}/course/files/${id}/replace`, file, onProgress);
   },
 };
 
@@ -76,6 +86,7 @@ export const COURSE = Object.freeze({
   failReason: {
     password: t('This PDF is password-protected. Remove the password, delete this copy and add it again.', 'এই PDF-এ পাসওয়ার্ড দেওয়া আছে। পাসওয়ার্ড সরিয়ে, এই কপিটি মুছে আবার যোগ করো।'),
     damaged: t('This PDF looks damaged. Try downloading it again, then add the new copy.', 'PDF-টি নষ্ট মনে হচ্ছে। আবার ডাউনলোড করে নতুন কপিটি যোগ করো।'),
+    missing: t('This file was uploaded before PDFs were stored permanently, and its copy is gone. Delete it and upload it again.', 'এই ফাইলটি PDF স্থায়ীভাবে সংরক্ষণের ব্যবস্থা হওয়ার আগে আপলোড করা হয়েছিল, তাই এর কপিটি আর নেই। ফাইলটি মুছে আবার আপলোড করো।'),
     server: t('Something went wrong on our side. Try again; your file is still saved.', 'আমাদের দিকে একটা সমস্যা হয়েছে। আবার চেষ্টা করো; তোমার ফাইল সেভ করা আছে।'),
   },
   retry: t('Try again', 'আবার চেষ্টা করো'),
@@ -116,8 +127,8 @@ export const COURSE = Object.freeze({
   pageErrorTitle: t('This page could not be shown', 'এই পাতাটি দেখানো গেল না'),
   pageError: {
     missing: t(
-      'The PDF file is no longer on the server. A free Render server deletes uploaded files when it restarts. Delete this PDF and upload it again.',
-      'PDF ফাইলটি আর সার্ভারে নেই। Render-এর ফ্রি সার্ভার রিস্টার্ট হলে আপলোড করা ফাইল মুছে যায়। PDF-টি মুছে আবার আপলোড করো।',
+      "This PDF's file is no longer stored. Upload the same PDF again: its chapters, notes and marks stay. New uploads are stored permanently, so this will not happen again.",
+      'এই PDF-এর ফাইলটি আর সংরক্ষিত নেই। একই PDF আবার আপলোড করো: এর অধ্যায়, নোট ও চিহ্ন থেকে যাবে। নতুন আপলোড স্থায়ীভাবে সংরক্ষিত থাকে, তাই এটা আর হবে না।',
     ),
     auth: t('You are signed out. Sign in again and retry.', 'তুমি সাইন আউট হয়ে গেছ। আবার সাইন ইন করে চেষ্টা করো।'),
     offline: t('No internet connection. Check it and retry.', 'ইন্টারনেট সংযোগ নেই। দেখে নিয়ে আবার চেষ্টা করো।'),
@@ -125,6 +136,8 @@ export const COURSE = Object.freeze({
     render: t('The file opened but this page would not draw. Retry, or go to the next page.', 'ফাইল খুলেছে কিন্তু এই পাতাটি আঁকা গেল না। আবার চেষ্টা করো, বা পরের পাতায় যাও।'),
   },
   retry: t('Retry', 'আবার চেষ্টা করো'),
+  reupload: t('Upload the same PDF again', 'একই PDF আবার আপলোড করো'),
+  reuploading: (p) => t(`Uploading… ${p}%`, `আপলোড হচ্ছে… ${bnNum(p)}%`),
   prevPage: t('Previous page', 'আগের পাতা'),
   nextPage: t('Next page', 'পরের পাতা'),
   pageOf: (n) => t(`of ${n}`, `/ ${bnNum(n)}`),

@@ -245,6 +245,8 @@ export default function CourseReaderPage() {
   const navigate = useNavigate();
   const [file, setFile] = useState(null);
   const [error, setError] = useState('');
+  const [docKey, setDocKey] = useState(0); // remount the reader after a re-upload restores the bytes
+  const [replacing, setReplacing] = useState(0); // 0: idle, 1..100: re-upload progress
   const [prefs, setPrefsState] = useState(readPrefs);
   const [pin, setPinState] = useState(() => readPin(id));
   const [maxHeight, setMaxHeight] = useState(MIN_PAGE_HEIGHT);
@@ -354,7 +356,53 @@ export default function CourseReaderPage() {
 
   if (authStatus === 'ready' && !user) return <Navigate to={loginPath(location)} replace />;
   const current = file?.sections.find((s) => page >= s.from && page <= s.to);
-  const pdfProps = { url: pdfUrl, headers, fit, zoom: prefs.zoom, rotate: prefs.rotate, night: prefs.night };
+  // The file's bytes are gone (uploads from before permanent storage): the same PDF
+  // uploaded again restores them, keeping the record, chapters, notes and marks.
+  const onDeleteFile = async () => {
+    if (!file) return;
+    if (!window.confirm(`${COURSE.confirmDelete.en}\n${COURSE.confirmDelete.bn}`)) return;
+    try {
+      await courseApi.remove(file.id);
+      navigate('/my-course');
+    } catch (e) {
+      setError(e.message);
+    }
+  };
+  const onReplaceFile = async (picked) => {
+    if (!picked || !file) return;
+    setReplacing(1);
+    setError('');
+    try {
+      const updated = await courseApi.replace(id, picked, (p) => setReplacing(Math.round(p * 100)));
+      setFile(updated);
+      setDocKey((k) => k + 1);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setReplacing(0);
+    }
+  };
+  const missingAction = file && (
+    <div className="flex flex-wrap items-center justify-center gap-2">
+      <label className="inline-flex min-h-10 cursor-pointer items-center rounded-xl bg-white px-4 text-sm font-semibold text-rose-700 ring-1 ring-rose-300 hover:bg-rose-100">
+        {replacing > 0 ? <Localized value={COURSE.reuploading(replacing)} /> : <Localized value={COURSE.reupload} />}
+        <input
+          type="file"
+          accept="application/pdf,.pdf"
+          className="hidden"
+          disabled={replacing > 0}
+          onChange={(e) => {
+            onReplaceFile(e.target.files?.[0]);
+            e.target.value = '';
+          }}
+        />
+      </label>
+      <button type="button" onClick={onDeleteFile} className="inline-flex min-h-10 items-center rounded-xl bg-white px-4 text-sm font-semibold text-rose-700 ring-1 ring-rose-300 hover:bg-rose-100">
+        <Localized value={COURSE.deleteFile} />
+      </button>
+    </div>
+  );
+  const pdfProps = { key: docKey, url: pdfUrl, headers, fit, zoom: prefs.zoom, rotate: prefs.rotate, night: prefs.night, missingAction };
   const twoUp = view !== 'single';
 
   return (
@@ -382,11 +430,7 @@ export default function CourseReaderPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={async () => {
-                    if (!window.confirm(`${COURSE.confirmDelete.en}\n${COURSE.confirmDelete.bn}`)) return;
-                    await courseApi.remove(file.id).catch((e) => setError(e.message));
-                    navigate('/my-course');
-                  }}
+                  onClick={onDeleteFile}
                   className="block text-xs font-semibold text-rose-700 hover:underline"
                 >
                   <Localized value={COURSE.deleteFile} />
