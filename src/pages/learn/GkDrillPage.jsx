@@ -4,7 +4,7 @@ import { useDataSource } from '../../app/DataSourceContext';
 import { DRILL, GK } from '../../lib/gkCopy';
 import PageShell from '../../components/navigation/PageShell';
 import PracticeArena from '../../components/practice/PracticeArena';
-import DrillTableView, { buildGroups } from '../../components/gk/DrillTableView';
+import DrillTableView, { FullTable, buildGroups } from '../../components/gk/DrillTableView';
 import { Localized } from '../../components/topic-hub/Localized';
 import { gkTopicPath } from './GkChapterPage';
 
@@ -44,6 +44,65 @@ function GlanceLabel({ view, from }) {
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * "Revise in a table": the drill's summary tables (ministers, day themes, awards…), so similar
+ * facts can be compared side by side. Open by default; a drill with no table shows nothing.
+ */
+function DrillTables({ id, from }) {
+  const source = useDataSource();
+  const [data, setData] = useState(null);
+  const [open, setOpen] = useState(true);
+  useEffect(() => {
+    let live = true;
+    setData(null);
+    source.getGkDrillTables?.(id).then((d) => live && setData(d), () => live && setData(null));
+    return () => {
+      live = false;
+    };
+  }, [source, id]);
+  if (!data || (!data.tables?.length && !data.quick?.length)) return null;
+  return (
+    <section className={box} aria-labelledby="drill-tables">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 id="drill-tables" className="text-lg font-bold text-slate-900 dark:text-white">📋 <Localized value={DRILL.tableTitle} /></h2>
+          <Localized value={DRILL.tableSub} as="p" className="mt-0.5 text-sm text-slate-600 dark:text-slate-300" />
+        </div>
+        <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="inline-flex min-h-10 items-center rounded-lg px-3 text-sm font-semibold text-indigo-700 ring-1 ring-indigo-200 hover:bg-indigo-50 dark:text-indigo-300 dark:ring-indigo-500/30 dark:hover:bg-indigo-500/10">
+          <Localized value={open ? DRILL.tableHide : DRILL.tableShow} />
+        </button>
+      </div>
+      {open && (
+        <div className="mt-4 space-y-6">
+          {data.tables.map((t) => <FullTable key={t.code} table={t} from={from} />)}
+          {!data.tables.length && data.quick?.length > 0 && (
+            <div>
+              <Localized value={DRILL.quickCaption} as="h3" className="mb-2 text-sm font-bold text-slate-900 dark:text-white" />
+              <div className="study-table-wrap">
+                <table className="study-table text-sm">
+                  <thead className="text-xs">
+                    <tr>{DRILL.quickCols.map((c, i) => <th key={i} scope="col"><Localized value={c} /></th>)}</tr>
+                  </thead>
+                  <tbody>
+                    {data.quick.map((r) => (
+                      <tr key={r.code}>
+                        <td>
+                          <Link to={gkTopicPath(r.code)} state={{ from }} className="font-semibold text-indigo-700 hover:underline dark:text-indigo-300"><Localized value={r.cells[0]} /></Link>
+                        </td>
+                        <td><Localized value={r.cells[1]} /></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -127,6 +186,9 @@ export default function GkDrillPage() {
               </div>
             )}
           </section>
+
+          {/* The dances drill already has its grouped "at a glance" view below. */}
+          {!running && !drill.tableView && <DrillTables id={id} from={{ path: `/learn/gk/drill/${id}`, title: drill.title }} />}
 
           <section className={box}>
             <div className="flex items-baseline justify-between gap-3">

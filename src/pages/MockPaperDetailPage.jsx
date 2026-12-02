@@ -6,6 +6,7 @@ import { loginPath } from '../components/auth/AccountButton';
 import PageShell from '../components/navigation/PageShell';
 import { Localized } from '../components/topic-hub/Localized';
 import { MP } from '../lib/mockPapersCopy';
+import { PaperFacts } from './MockPapersPage';
 import { CardGridSkeleton, LoadError } from './funnel/FunnelLayout';
 
 const card = 'rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6 dark:bg-slate-900 dark:ring-slate-800';
@@ -76,12 +77,28 @@ export default function MockPaperDetailPage() {
         <>
           <section className={card}>
             <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white">{paper.title}</h1>
-            <p className="mt-1 text-slate-600 dark:text-slate-300">
-              <Localized value={MP.sourceLabel(paper.sourceLabel)} />
-            </p>
-            <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-              <Localized value={MP.questionsCount(paper.questionCount)} /> · <Localized value={MP.timeCount(paper.timeLimitMin)} />
-            </p>
+            <div className="mt-2"><PaperFacts paper={paper} /></div>
+            {paper.reviewCount > 0 && (
+              <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 ring-1 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-200 dark:ring-amber-500/30">
+                <Localized value={MP.reviewPending(paper.reviewCount)} />
+              </p>
+            )}
+            {(paper.source?.url || paper.source?.fileUrl) && (
+              <p className="mt-2 text-sm">
+                <a href={paper.source.url || paper.source.fileUrl} target="_blank" rel="noreferrer noopener" className="font-semibold text-indigo-700 hover:underline dark:text-indigo-300">
+                  <Localized value={MP.openSource} /> ↗
+                </a>
+                {paper.source.licence === 'personal' && <span className="ml-2 text-xs text-slate-500 dark:text-slate-400"><Localized value={MP.personalUse} /></span>}
+              </p>
+            )}
+            {paper.source?.alsoAt?.length > 0 && (
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                <Localized value={MP.alsoAt} />:{' '}
+                {paper.source.alsoAt.map((a, i) => (
+                  <span key={a.url}>{i > 0 && ', '}<a href={a.url} target="_blank" rel="noreferrer noopener" className="hover:underline">{a.name}</a></span>
+                ))}
+              </p>
+            )}
             <button type="button" disabled={starting} onClick={start} className={`${btn} mt-4 bg-indigo-600 text-white hover:bg-indigo-500`}>
               <Localized value={starting ? MP.starting : MP.start} />
             </button>

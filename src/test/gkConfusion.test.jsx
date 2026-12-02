@@ -54,6 +54,22 @@ describe('GK confusion drills', () => {
     expect(screen.getByRole('button', { name: /^Start drill/ })).toBeInTheDocument();
   });
 
+  it('drill page shows its facts as a table to compare, and can hide it', async () => {
+    const table = { code: 'GK-CA-120', title: t('Ministers', 'মন্ত্রী'), caption: t('Union ministers', 'কেন্দ্রীয় মন্ত্রী'), columns: [t('Ministry', 'মন্ত্রক'), t('Minister', 'মন্ত্রী')], rows: [[t('Finance', 'অর্থ'), t('Nirmala Sitharaman', 'নির্মলা সীতারামন')]] };
+    const { user } = renderAt('/learn/gk/drill/bengali_characters', { getGkDrillTables: vi.fn(async () => ({ tables: [table], quick: null })) });
+    expect(await screen.findByRole('heading', { name: /Revise in a table/ })).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: /Nirmala Sitharaman/ })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Hide table/ }));
+    expect(screen.queryByRole('cell', { name: /Nirmala Sitharaman/ })).not.toBeInTheDocument();
+  });
+
+  it('a drill without a summary table gets a quick Topic / Key fact table', async () => {
+    const quick = [{ code: 'GK-CA-178', cells: [t('Justice Surya Kant', 'বিচারপতি সূর্য কান্ত'), t('53rd Chief Justice of India', 'ভারতের ৫৩তম প্রধান বিচারপতি')] }];
+    renderAt('/learn/gk/drill/bengali_characters', { getGkDrillTables: vi.fn(async () => ({ tables: [], quick })) });
+    expect(await screen.findByRole('link', { name: /Justice Surya Kant/ })).toHaveAttribute('href', '/learn/gk/topic/GK-CA-178');
+    expect(screen.getByRole('cell', { name: /53rd Chief Justice of India/ })).toBeInTheDocument();
+  });
+
   it('a section mixed test opens as one drill made of all the section drills', async () => {
     const pen = { ...DETECTIVES, id: 'bengali_pen_names', title: t('Bengali pen names', 'বাংলা ছদ্মনাম'), facts: [{ code: 'GK-WBG-240', title: t('Banaphool: Balai Chand Mukhopadhyay', 'বনফুল: বলাইচাঁদ মুখোপাধ্যায়') }] };
     renderAt('/learn/gk/drill/mix_west_bengal', {

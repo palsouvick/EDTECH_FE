@@ -16,6 +16,11 @@ import { CardGridSkeleton, LoadError } from './funnel/FunnelLayout';
 
 const SECTION_TONE = { english: 'bg-sky-500', gs: 'bg-emerald-500', quant: 'bg-amber-500' };
 const pick = (v, l) => v?.[l] || v?.en || '';
+const LEVEL_TONE = {
+  easy: 'bg-emerald-50 text-emerald-800 ring-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-200 dark:ring-emerald-500/30',
+  standard: 'bg-indigo-50 text-indigo-800 ring-indigo-200 dark:bg-indigo-500/15 dark:text-indigo-200 dark:ring-indigo-500/30',
+  hard: 'bg-rose-50 text-rose-800 ring-rose-200 dark:bg-rose-500/15 dark:text-rose-200 dark:ring-rose-500/30',
+};
 
 /** The paper's 100 questions as one bar: English · GS · Arithmetic in proportion. */
 function SectionBar({ sections }) {
@@ -32,7 +37,14 @@ function PaperCard({ paper, onStart, busy, needsLogin, location }) {
   return (
     <li className="flex flex-col rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
       <div className="flex items-start justify-between gap-3">
-        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-indigo-600 text-lg font-extrabold text-white">{paper.number}</span>
+        <div className="flex items-center gap-2">
+          <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-indigo-600 text-lg font-extrabold text-white">{paper.number}</span>
+          {paper.levelName && (
+            <span className={`rounded-full px-2.5 py-1 text-xs font-bold ring-1 ${LEVEL_TONE[paper.level] ?? LEVEL_TONE.standard}`}>
+              <Localized value={paper.levelName} />
+            </span>
+          )}
+        </div>
         {paper.best && (
           <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-200 dark:ring-emerald-500/30">
             <Localized value={MP.best(paper.best.score, paper.best.maxScore)} />
@@ -72,7 +84,8 @@ function PaperCard({ paper, onStart, busy, needsLogin, location }) {
 }
 
 /**
- * /model-papers: five fixed WBPSC Clerkship Part-I papers in the official pattern. Starting
+ * /model-papers: fifteen fixed WBPSC Clerkship Part-I papers in the official pattern, at three
+ * levels (easy, exam level, hard) with a level filter. Starting
  * one opens the usual timed test page (/mock/:sessionId) in printed order.
  */
 export default function ModelPapersPage() {
@@ -85,6 +98,7 @@ export default function ModelPapersPage() {
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState(false);
   const [paperLang, setPaperLang] = useState(lang === 'bn' ? 'bn' : 'en');
+  const [level, setLevel] = useState('all');
   const needsLogin = source.kind === 'http' && !HAS_DEV_USER && auth?.status === 'ready' && !auth.user;
 
   const start = async (paper) => {
@@ -112,6 +126,7 @@ export default function ModelPapersPage() {
 
   const data = list.data;
   const p = data?.pattern;
+  const shown = (data?.papers ?? []).filter((x) => level === 'all' || x.level === level);
   return (
     <PageShell className="max-w-5xl pb-16 pt-6 sm:pt-8">
       <header className="rounded-3xl bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 p-5 text-white shadow-lg shadow-indigo-500/20 sm:p-8">
@@ -158,9 +173,26 @@ export default function ModelPapersPage() {
       {list.status === 'loading' && <div className="mt-6"><CardGridSkeleton count={5} /></div>}
       {list.status === 'error' && <div className="mt-6"><LoadError error={list.error} onRetry={list.retry} /></div>}
       {data && !data.papers.length && <Localized value={MP.empty} as="p" className="mt-6 text-slate-600 dark:text-slate-300" />}
+      {data?.levels?.length > 1 && data.papers.length > 0 && (
+        <div role="radiogroup" aria-label={MP.levelFilter[lang] ?? MP.levelFilter.en} className="mt-5 flex flex-wrap gap-2">
+          {[{ code: 'all', name: MP.allLevels }, ...data.levels].map((l) => (
+            <button
+              key={l.code}
+              type="button"
+              role="radio"
+              aria-checked={level === l.code}
+              onClick={() => setLevel(l.code)}
+              className={`min-h-9 rounded-full px-4 text-sm font-semibold ring-1 transition ${level === l.code ? 'bg-indigo-600 text-white ring-indigo-600' : 'bg-white text-slate-700 ring-slate-200 hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-700'}`}
+            >
+              <Localized value={l.name} />
+              {l.code !== 'all' && <span className="ml-1.5 tabular-nums opacity-70">{data.papers.filter((x) => x.level === l.code).length}</span>}
+            </button>
+          ))}
+        </div>
+      )}
       {data?.papers.length > 0 && (
         <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {data.papers.map((paper) => (
+          {shown.map((paper) => (
             <PaperCard key={paper.code} paper={paper} onStart={start} busy={busy === paper.code} needsLogin={needsLogin} location={location} />
           ))}
         </ul>

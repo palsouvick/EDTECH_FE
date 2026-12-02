@@ -86,7 +86,7 @@ function GroupCard({ group, pillTone, from }) {
   );
 }
 
-function FullTable({ table, from }) {
+export function FullTable({ table, from }) {
   return (
     <div>
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">

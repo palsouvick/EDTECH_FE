@@ -151,6 +151,33 @@ describe('Mock Papers list page', () => {
   it('shows the empty state when no papers are published', async () => {
     renderAt('/mocks', stubSource({ listMockPapers: vi.fn(async () => ({ papers: [] })) }));
     expect(await screen.findByText('No mock papers yet')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /15 full Clerkship model papers/ })).toHaveAttribute('href', '/model-papers');
+  });
+
+  it('shows an imported paper with exam, source, date, time and official marking', async () => {
+    const imported = {
+      ...PAPERS[1],
+      id: 'paper3',
+      title: 'WBP Constable Mock · Set 01',
+      exam: 'WBP_CONSTABLE',
+      difficulty: 'moderate',
+      questionCount: 100,
+      timeLimitMin: 60,
+      marking: { positive: 1, negative: 0.25 },
+      totalMarks: 98,
+      sections: [{ name: 'GK', count: 50 }, { name: 'Arithmetic', count: 50 }],
+      source: { name: 'Test Coaching', url: 'https://example.test', publishedAt: '2026-10-14T00:00:00.000Z', licence: 'personal', alsoAt: [] },
+      myAttempts: { count: 0, bestScore: null },
+    };
+    renderAt('/mocks', stubSource({ listMockPapers: vi.fn(async () => ({ papers: [imported] })) }));
+    expect(await screen.findByText('WBP Constable Mock · Set 01')).toBeInTheDocument();
+    expect(screen.getAllByText('WBP Constable').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Moderate').length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Source: Test Coaching/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Published 14 Oct 2026/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/60 minutes/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/98 marks · \+1 \/ −0.25/).length).toBeGreaterThan(0);
+    expect(screen.getByText('GK 50 · Arithmetic 50')).toBeInTheDocument();
   });
 });
 

@@ -36,6 +36,12 @@ export const DRILL = Object.freeze({
   noMatch: t('Nothing matches that search.', 'এই খোঁজে কিছু মিলল না।'),
   itemCount: (n) => t(n === 1 ? '1 form' : `${n} forms`, `${bnDigits(n)}টি`),
   openTopic: t('Open topic', 'বিষয়টি খোলো'),
+  tableTitle: t('Revise in a table', 'টেবিলে রিভাইস করো'),
+  tableSub: t('Everything this drill asks, side by side. Compare, then start the drill.', 'এই ড্রিলে যা জিজ্ঞাসা করা হয়, সব পাশাপাশি। মিলিয়ে দেখো, তারপর ড্রিল শুরু করো।'),
+  tableShow: t('Show table', 'টেবিল দেখাও'),
+  tableHide: t('Hide table', 'টেবিল লুকাও'),
+  quickCaption: t('Key facts', 'মূল তথ্য'),
+  quickCols: [t('Topic', 'বিষয়'), t('Key fact', 'মূল তথ্য')],
   tip: t('Picked a wrong option? The note under the answer says what that option really is. Missed facts come back in Revision, asked another way.', 'ভুল বিকল্প বেছেছ? উত্তরের নিচের নোটে সেই বিকল্পটি আসলে কী তা লেখা থাকবে। ভুল হওয়া তথ্য রিভিশনে আবার আসবে, অন্যভাবে প্রশ্ন করে।'),
 });
 

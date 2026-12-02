@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -57,6 +57,7 @@ function renderAt(path) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  try { localStorage.clear(); } catch { /* reader preferences must not leak between tests */ }
   act(() => languageStore.set('en'));
   api.list.mockResolvedValue({ files: [BOOK, NOTES] });
   api.get.mockResolvedValue({ ...BOOK, sections: [PL, { ...PIPES, id: 's3', from: 448, to: 470, source: 'auto' }] });
@@ -121,6 +122,50 @@ describe('Reader', () => {
     await user.click(within(chapters).getByRole('button', { name: /^Save/ }));
     expect(api.updateSection).toHaveBeenCalledWith('s1', expect.objectContaining({ topic: 'profit_loss', from: 412, to: 440 }));
     expect(await within(chapters).findByText(/pages 412–440/)).toBeInTheDocument();
+  });
+});
+
+describe('Reader views', () => {
+  beforeEach(() => {
+    try { localStorage.clear(); } catch { /* ignore */ }
+  });
+
+  it('two pages side by side: Next turns both', async () => {
+    const user = renderAt('/my-course/f1?page=412');
+    await screen.findByText('PDF page 412');
+    await user.click(screen.getByRole('radio', { name: /Two pages/ }));
+    expect(screen.getByText('PDF page 413')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Next page' }));
+    expect(await screen.findByText('PDF page 414')).toBeInTheDocument();
+    expect(screen.getByText('PDF page 415')).toBeInTheDocument();
+  });
+
+  it('pin an answer page: it stays while the question pages turn, with its own controls', async () => {
+    const user = renderAt('/my-course/f1?page=412');
+    await screen.findByText('PDF page 412');
+    await user.click(screen.getByRole('radio', { name: /Pin answer page/ }));
+    expect(screen.getByText('PDF page 413')).toBeInTheDocument();
+    const box = screen.getByRole('spinbutton', { name: 'Answer page number' });
+    fireEvent.change(box, { target: { value: '420' } });
+    fireEvent.submit(box.form);
+    expect(await screen.findByText('PDF page 420')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Next page' }));
+    expect(await screen.findByText('PDF page 413')).toBeInTheDocument();
+    expect(screen.getByText('PDF page 420')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Next answer page' }));
+    expect(await screen.findByText('PDF page 421')).toBeInTheDocument();
+  }, 20000);
+
+  it('focus hides the side panel; the page box jumps to a page', async () => {
+    const user = renderAt('/my-course/f1?page=412');
+    await screen.findByText('PDF page 412');
+    expect(screen.getByRole('region', { name: /Chapters in this PDF/ })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Focus: hide the side panel/ }));
+    expect(screen.queryByRole('region', { name: /Chapters in this PDF/ })).toBeNull();
+    const box = screen.getByRole('spinbutton', { name: 'Go to page' });
+    fireEvent.change(box, { target: { value: '450' } });
+    fireEvent.submit(box.form);
+    expect(await screen.findByText('PDF page 450')).toBeInTheDocument();
   });
 });
 

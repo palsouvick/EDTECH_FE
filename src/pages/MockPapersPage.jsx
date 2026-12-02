@@ -8,6 +8,36 @@ import { Localized } from '../components/topic-hub/Localized';
 import { MP } from '../lib/mockPapersCopy';
 import { CardGridSkeleton, LoadError } from './funnel/FunnelLayout';
 
+const fmtDate = (d) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+
+/** Exam, source, date, questions, time, marks and level of one paper (list and detail). */
+export function PaperFacts({ paper }) {
+  const exam = paper.exam && (MP.exams[paper.exam] ?? { en: paper.exam });
+  const src = paper.source;
+  return (
+    <>
+      {(exam || paper.difficulty) && (
+        <p className="flex flex-wrap gap-1.5">
+          {exam && <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-bold text-indigo-800 ring-1 ring-indigo-200 dark:bg-indigo-500/15 dark:text-indigo-200 dark:ring-indigo-500/30"><Localized value={exam} /></span>}
+          {paper.difficulty && <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200"><Localized value={MP.difficulty[paper.difficulty]} /></span>}
+          {src?.licence === 'official' && <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-200 dark:ring-emerald-500/30"><Localized value={MP.officialPaper} /></span>}
+        </p>
+      )}
+      <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+        <Localized value={MP.sourceLabel(src?.name ?? paper.sourceLabel)} />
+        {src?.publishedAt && <> · <Localized value={MP.publishedOn(fmtDate(src.publishedAt))} /></>}
+      </p>
+      <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+        <Localized value={MP.questionsCount(paper.questionCount)} /> · <Localized value={MP.timeCount(paper.timeLimitMin)} />
+        {paper.marking && <> · <Localized value={MP.marksLine(paper.totalMarks, paper.marking.positive, paper.marking.negative)} /></>}
+      </p>
+      {paper.sections?.length > 0 && (
+        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{paper.sections.map((s) => `${s.name} ${s.count}`).join(' · ')}</p>
+      )}
+    </>
+  );
+}
+
 const card = 'rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800';
 
 /** /mocks — published mock papers, signed-in only. */
@@ -52,6 +82,9 @@ export default function MockPapersPage() {
         <section className={`${card} text-center`}>
           <Localized value={MP.emptyTitle} as="h2" className="text-lg font-extrabold text-slate-900 dark:text-white" />
           <Localized value={MP.emptyBody} as="p" className="mx-auto mt-2 max-w-lg text-slate-600 dark:text-slate-300" />
+          <Link to="/model-papers" className="mt-4 inline-block font-semibold text-indigo-700 hover:underline dark:text-indigo-300">
+            <Localized value={MP.emptyModelPapers} />
+          </Link>
         </section>
       )}
 
@@ -60,16 +93,13 @@ export default function MockPapersPage() {
           {papers.map((paper) => (
             <li key={paper.id}>
               <Link to={`/mocks/${paper.id}`} className={`${card} block hover:shadow-md`}>
-                <h2 className="text-lg font-bold text-slate-900 dark:text-white">{paper.title}</h2>
-                <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-300">
-                  <Localized value={MP.sourceLabel(paper.sourceLabel)} />
-                </p>
-                <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-                  <Localized value={MP.questionsCount(paper.questionCount)} /> · <Localized value={MP.timeCount(paper.timeLimitMin)} />
-                  {paper.myAttempts && (
-                    <> · <Localized value={MP.attemptsLine(paper.myAttempts.count, paper.myAttempts.bestScore)} /></>
-                  )}
-                </p>
+                <h2 className="mb-1 text-lg font-bold text-slate-900 dark:text-white">{paper.title}</h2>
+                <PaperFacts paper={paper} />
+                {paper.myAttempts?.count > 0 && (
+                  <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                    <Localized value={MP.attemptsLine(paper.myAttempts.count, paper.myAttempts.bestScore)} />
+                  </p>
+                )}
               </Link>
             </li>
           ))}

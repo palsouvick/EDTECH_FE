@@ -155,6 +155,11 @@ export default function MockPaperAttemptPage() {
             <p className="mt-2 text-lg font-bold text-slate-900 dark:text-white">
               <Localized value={MP.scoreLine(result.attempt.score, result.attempt.total)} />
             </p>
+            {result.attempt.marking?.negative > 0 && (
+              <p className="text-sm text-slate-500 dark:text-slate-400">
+                <Localized value={MP.markingNote(result.attempt.marking.positive, result.attempt.marking.negative)} />
+              </p>
+            )}
             {result.attempt.timeUsedSec != null && (
               <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                 <Localized value={MP.timeUsed(result.attempt.timeUsedSec)} />
@@ -179,7 +184,7 @@ export default function MockPaperAttemptPage() {
               return (
                 <article key={item.questionIndex} className={card} data-testid="mock-review-question">
                   <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                    <Localized value={MP.questionOf(item.n, result.attempt.total)} />
+                    <Localized value={MP.questionOf(item.n, result.attempt.questionCount ?? result.review.length)} />
                   </p>
                   <p className="mt-1 font-medium leading-relaxed text-slate-900 dark:text-white">{pickStem(item, lang)}</p>
                   <ol className="mt-3 grid gap-1.5 text-sm">
@@ -198,10 +203,16 @@ export default function MockPaperAttemptPage() {
                       );
                     })}
                   </ol>
-                  <p className="mt-3 text-sm font-semibold">
-                    <Localized value={item.correct ? MP.correct : item.selected == null ? MP.unattempted : MP.wrong} />
-                  </p>
-                  {item.selected == null && (
+                  {item.scored === false ? (
+                    <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 ring-1 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-200 dark:ring-amber-500/30">
+                      <Localized value={MP.notScored} />{item.reviewNote && <> · {item.reviewNote}</>}
+                    </p>
+                  ) : (
+                    <p className="mt-3 text-sm font-semibold">
+                      <Localized value={item.correct ? MP.correct : item.selected == null ? MP.unattempted : MP.wrong} />
+                    </p>
+                  )}
+                  {item.selected == null && item.correctIndex != null && (
                     <p className="text-sm text-slate-500 dark:text-slate-400">
                       <Localized value={MP.correctAnswer} />: <span className="font-bold">{LETTERS[item.correctIndex]}.</span> {item.options[item.correctIndex]}
                     </p>

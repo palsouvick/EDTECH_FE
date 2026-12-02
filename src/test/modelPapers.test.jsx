@@ -65,6 +65,22 @@ beforeEach(() => {
 });
 
 describe('model papers page', () => {
+  it('shows each paper level and filters papers by level', async () => {
+    const levels = [{ code: 'easy', name: t('Easy', 'সহজ') }, { code: 'standard', name: t('Exam level', 'পরীক্ষার মান') }, { code: 'hard', name: t('Hard', 'কঠিন') }];
+    const lv = (code) => ({ level: code, levelName: levels.find((l) => l.code === code).name });
+    const list = { ...LIST, levels, papers: [paper(1, lv('standard')), paper(6, lv('easy')), paper(7, lv('easy')), paper(13, lv('hard'))] };
+    const { user } = renderPage({ listModelPapers: vi.fn(async () => list) });
+    const cards = () => screen.getAllByRole('listitem').filter((li) => li.querySelector('h2'));
+    expect(await screen.findByRole('radio', { name: /^Easy.*2$/ })).toBeInTheDocument();
+    expect(cards()).toHaveLength(4);
+    expect(within(cards()[0]).getByText('Exam level')).toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: /^Hard.*1$/ }));
+    expect(cards()).toHaveLength(1);
+    expect(within(cards()[0]).getByText('WBPSC Clerkship Part-I · Model Paper 13')).toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: /^All/ }));
+    expect(cards()).toHaveLength(4);
+  });
+
   it('shows the official pattern, each paper with its sections, best score and an unavailable paper', async () => {
     renderPage();
     expect(await screen.findByText(/100 questions · 90 minutes · \+1 for a right answer, −0.25 for a wrong one/)).toBeInTheDocument();
