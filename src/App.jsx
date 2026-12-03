@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './app/AuthContext';
 import { DataSourceProvider } from './app/DataSourceContext';
 import { createFixtureDataSource, createHttpDataSource } from './lib/dataSource';
+import { USE_FIXTURES } from './lib/runtimeConfig';
 import CategorySelect from './pages/funnel/CategorySelect';
 import SubjectSelect from './pages/funnel/SubjectSelect';
 import TopicList from './pages/funnel/TopicList';
@@ -31,7 +32,6 @@ import LeaderboardPage from './pages/LeaderboardPage';
 import VocabularyPage from './pages/VocabularyPage';
 import CookieConsent from './components/auth/CookieConsent';
 
-const USE_FIXTURES = import.meta.env.VITE_USE_FIXTURES === 'true';
 
 /**
  * The selection funnel. The URL is the selection state: refresh, Back/Forward

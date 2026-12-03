@@ -10,6 +10,8 @@ npm test                 # Vitest + Testing Library
 npm run build
 ```
 
+For separate GitHub Dockerfile deployments in Dokploy, follow [DOKPLOY.md](DOKPLOY.md). The production image reads its public settings at container startup.
+
 ## Routes: the selection funnel
 
 The URL is the selection state, so refresh, Back/Forward and shared links all

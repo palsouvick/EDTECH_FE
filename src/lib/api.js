@@ -1,4 +1,5 @@
-const BASE = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '');
+import { API_BASE } from './runtimeConfig';
+export { API_BASE };
 
 // Dev builds only: identify as a test student, since local backends run without the
 // auth stack. The backend honours this header only with NODE_ENV=development (or test)
@@ -21,7 +22,7 @@ export async function request(path, { method = 'GET', body, signal, headers } = 
   const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
   let res;
   try {
-    res = await fetch(`${BASE}${path}`, {
+    res = await fetch(`${API_BASE}${path}`, {
       method,
       signal,
       credentials: 'include',

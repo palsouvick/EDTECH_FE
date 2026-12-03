@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { request } from '../lib/api';
+import { API_BASE, request } from '../lib/api';
 
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '');
 const button = 'inline-flex min-h-10 items-center justify-center rounded-lg px-3 text-sm font-semibold';
 const countLabels = [
   ['totalRows', 'Total rows'],

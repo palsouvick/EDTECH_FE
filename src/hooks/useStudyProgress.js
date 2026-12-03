@@ -1,12 +1,13 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { createPersistentStore } from '../lib/persistentStore';
 import { EMPTY_PROGRESS, isProgressRecord, recordAttempt, viewProgress } from '../lib/progress';
+import { DAILY_GOAL } from '../lib/runtimeConfig';
 
 export const progressStore = createPersistentStore('edtech:progress', EMPTY_PROGRESS, {
   validate: isProgressRecord,
 });
 
-const DEFAULT_GOAL = Number(import.meta.env.VITE_DAILY_GOAL) || 30;
+const DEFAULT_GOAL = DAILY_GOAL;
 
 /**
  * Questions attempted today + day streak, kept on-device.

@@ -56,10 +56,10 @@ describe('study page: learning path and question patterns', () => {
     const section = await screen.findByRole('region', { name: /Question patterns/ });
     expect(within(section).getByText('Spot Mark-up pattern')).toBeInTheDocument();
     expect(within(section).queryByText('First step here.')).toBeNull();
-    await user.click(within(section).getByRole('button', { name: /^Show next step \(1\/2\)/ }));
+    await user.click(within(section).getAllByRole('button', { name: /^Show next step \(1\/2\)/ })[0]);
     expect(within(section).getByText('First step here.')).toBeInTheDocument();
     expect(within(section).queryByText('Second step here.')).toBeNull();
-    await user.click(within(section).getByRole('button', { name: /^Show all/ }));
+    await user.click(within(section).getAllByRole('button', { name: /^Show all/ })[0]);
     expect(within(section).getByText('Second step here.')).toBeInTheDocument();
 
     // Wrong guess: feedback, the right option marked, explanation, and a retry.
